@@ -1,0 +1,55 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: ./docker/images/app/Dockerfile.dev
+    volumes:
+      - type: bind
+        source: ./app
+        target: /var/www/app
+    expose:
+      - "9000"
+    networks:
+      - lempdev
+  nginx:
+    build:
+      context: .
+      dockerfile: ./docker/images/web/Dockerfile.dev
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - type: bind
+        source: ./app
+        target: /var/www/app
+      - type: bind
+        source: ./docker/data/web
+        target: /var/log/nginx
+    depends_on:
+      - app
+    networks:
+      - lempdev
+  mysql:
+    build:
+      context: .
+      dockerfile: ./docker/images/database/Dockerfile.dev
+    restart: always
+    volumes:
+      - type: bind
+        source: ./docker/data/mysql
+        target: /var/lib/mysql
+    environment:
+      MYSQL_DATABASE: app
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: admin
+      MYSQL_PASSWORD: secret
+    ports:
+      - "33066:3306"
+    networks:
+      - lempdev
+
+volumes:
+  db_data:
+
+networks:
+  lempdev:
